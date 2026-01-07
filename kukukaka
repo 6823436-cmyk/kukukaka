@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="th" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>เกมตอบคำถามคณิตศาสตร์</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      box-sizing: border-box;
+      font-family: 'Kanit', sans-serif;
+    }
+    
+    .pulse-animation {
+      animation: pulse 0.5s ease-in-out;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+    
+    .correct-flash {
+      animation: correctFlash 0.6s ease-out;
+    }
+    
+    @keyframes correctFlash {
+      0% { background-color: rgba(34, 197, 94, 0); }
+      50% { background-color: rgba(34, 197, 94, 0.3); }
+      100% { background-color: rgba(34, 197, 94, 0); }
+    }
+    
+    .wrong-shake {
+      animation: wrongShake 0.5s ease-out;
+    }
+    
+    @keyframes wrongShake {
+      0%, 100% { transform: translateX(0); }
+      10%, 30%, 50%, 70%, 90% { transform: translateX(-8px); }
+      20%, 40%, 60%, 80% { transform: translateX(8px); }
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+  <div id="app-container" class="h-full w-full overflow-auto">
+   <div class="min-h-full flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl"><!-- Welcome Screen -->
+     <div id="welcome-screen" class="text-center p-8 rounded-3xl shadow-2xl">
+      <div class="mb-6"><span class="text-6xl">🧮</span>
+      </div>
+      <h1 id="game-title" class="mb-6 font-bold">เกมตอบคำถามคณิตศาสตร์</h1>
+      <p id="welcome-description" class="mb-8 opacity-80">ทดสอบทักษะคณิตศาสตร์ของคุณ!</p><button id="start-button" class="px-8 py-4 rounded-xl font-semibold text-lg shadow-lg transition-all duration-200 hover:shadow-xl hover:scale-105"> เริ่มเกม 🚀 </button>
+     </div><!-- Game Screen -->
+     <div id="game-screen" class="hidden p-8 rounded-3xl shadow-2xl"><!-- Stats Bar -->
+      <div class="flex justify-between items-center mb-8 pb-4 border-b-2">
+       <div>
+        <div class="text-sm opacity-70">
+         คะแนน
+        </div>
+        <div id="score" class="text-3xl font-bold">
+         0
+        </div>
+       </div>
+       <div>
+        <div class="text-sm opacity-70 text-center">
+         ข้อที่
+        </div>
+        <div id="question-number" class="text-3xl font-bold text-center">
+         1/10
+        </div>
+       </div>
+       <div>
+        <div class="text-sm opacity-70 text-right">
+         เวลา
+        </div>
+        <div id="timer" class="text-3xl font-bold text-right">
+         0
+        </div>
+       </div>
+      </div><!-- Question -->
+      <div class="text-center mb-8">
+       <div id="question" class="text-5xl font-bold mb-6 py-6 rounded-2xl">
+        5 + 3 = ?
+       </div>
+       <div class="flex justify-center gap-4"><input type="number" id="answer-input" class="w-48 px-6 py-4 text-3xl text-center rounded-xl border-2 focus:outline-none focus:ring-4 transition-all" placeholder="?" autocomplete="off">
+       </div>
+      </div><!-- Feedback -->
+      <div id="feedback" class="text-center mb-6 h-8"><span id="feedback-text" class="text-lg font-semibold"></span>
+      </div><!-- Submit Button -->
+      <div class="text-center"><button id="submit-button" class="px-8 py-4 rounded-xl font-semibold text-lg shadow-lg transition-all duration-200 hover:shadow-xl hover:scale-105"> ตอบ ✓ </button> <button id="next-button" class="hidden px-8 py-4 rounded-xl font-semibold text-lg shadow-lg transition-all duration-200 hover:shadow-xl hover:scale-105"> ข้อถัดไป → </button>
+      </div>
+     </div><!-- Result Screen -->
+     <div id="result-screen" class="hidden text-center p-8 rounded-3xl shadow-2xl">
+      <div class="mb-6"><span id="result-emoji" class="text-6xl">🎉</span>
+      </div>
+      <h2 id="result-title" class="mb-4 font-bold">เยี่ยมมาก!</h2>
+      <div class="mb-6 p-6 rounded-2xl">
+       <div class="text-5xl font-bold mb-2" id="final-score">
+        0
+       </div>
+       <div class="opacity-70 mb-4">
+        คะแนนที่ได้
+       </div>
+       <div class="text-2xl font-semibold mb-1" id="final-time">
+        0 วินาที
+       </div>
+       <div class="opacity-70">
+        เวลาที่ใช้
+       </div>
+      </div><button id="restart-button" class="px-8 py-4 rounded-xl font-semibold text-lg shadow-lg transition-all duration-200 hover:shadow-xl hover:scale-105"> เล่นอีกครั้ง 🔄 </button>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+    const defaultConfig = {
+      background_color: '#f0f4ff',
+      card_background: '#ffffff',
+      primary_color: '#6366f1',
+      text_color: '#1e293b',
+      accent_color: '#22c55e',
+      font_family: 'Kanit',
+      font_size: 16,
+      game_title: 'เกมตอบคำถามคณิตศาสตร์',
+      start_button_text: 'เริ่มเกม 🚀',
+      submit_button_text: 'ตอบ ✓',
+      next_button_text: 'ข้อถัดไป →'
+    };
+
+    let currentQuestion = 0;
+    let score = 0;
+    let startTime = 0;
+    let timerInterval = null;
+    let currentAnswer = 0;
+    const totalQuestions = 10;
+
+    const operations = [
+      { symbol: '+', operation: (a, b) => a + b },
+      { symbol: '-', operation: (a, b) => a - b },
+      { symbol: '×', operation: (a, b) => a * b },
+      { symbol: '÷', operation: (a, b) => a / b }
+    ];
+
+    function generateQuestion() {
+      const op = operations[Math.floor(Math.random() * operations.length)];
+      let num1, num2;
+
+      if (op.symbol === '÷') {
+        num2 = Math.floor(Math.random() * 10) + 1;
+        const quotient = Math.floor(Math.random() * 10) + 1;
+        num1 = num2 * quotient;
+        currentAnswer = quotient;
+      } else if (op.symbol === '-') {
+        num1 = Math.floor(Math.random() * 20) + 10;
+        num2 = Math.floor(Math.random() * num1) + 1;
+        currentAnswer = op.operation(num1, num2);
+      } else {
+        num1 = Math.floor(Math.random() * 12) + 1;
+        num2 = Math.floor(Math.random() * 12) + 1;
+        currentAnswer = op.operation(num1, num2);
+      }
+
+      return `${num1} ${op.symbol} ${num2} = ?`;
+    }
+
+    function startGame() {
+      currentQuestion = 1;
+      score = 0;
+      startTime = Date.now();
+      
+      document.getElementById('welcome-screen').classList.add('hidden');
+      document.getElementById('game-screen').classList.remove('hidden');
+      document.getElementById('result-screen').classList.add('hidden');
+      
+      updateStats();
+      loadQuestion();
+      startTimer();
+    }
+
+    function startTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - startTime) / 1000);
+        document.getElementById('timer').textContent = `${elapsed}s`;
+      }, 1000);
+    }
+
+    function loadQuestion() {
+      const questionText = generateQuestion();
+      document.getElementById('question').textContent = questionText;
+      document.getElementById('answer-input').value = '';
+      document.getElementById('answer-input').focus();
+      document.getElementById('feedback-text').textContent = '';
+      document.getElementById('submit-button').classList.remove('hidden');
+      document.getElementById('next-button').classList.add('hidden');
+    }
+
+    function updateStats() {
+      document.getElementById('score').textContent = score;
+      document.getElementById('question-number').textContent = `${currentQuestion}/${totalQuestions}`;
+    }
+
+    function checkAnswer() {
+      const userAnswer = parseFloat(document.getElementById('answer-input').value);
+      const feedbackText = document.getElementById('feedback-text');
+      const questionEl = document.getElementById('question');
+
+      if (isNaN(userAnswer)) {
+        feedbackText.textContent = '⚠️ กรุณาใส่คำตอบ';
+        feedbackText.style.color = window.elementSdk.config.accent_color || defaultConfig.accent_color;
+        return;
+      }
+
+      if (Math.abs(userAnswer - currentAnswer) < 0.01) {
+        score += 10;
+        feedbackText.textContent = '✅ ถูกต้อง!';
+        feedbackText.style.color = window.elementSdk.config.accent_color || defaultConfig.accent_color;
+        questionEl.classList.add('correct-flash');
+        setTimeout(() => questionEl.classList.remove('correct-flash'), 600);
+      } else {
+        feedbackText.textContent = `❌ ผิด! เฉลย: ${currentAnswer}`;
+        feedbackText.style.color = '#ef4444';
+        questionEl.classList.add('wrong-shake');
+        setTimeout(() => questionEl.classList.remove('wrong-shake'), 500);
+      }
+
+      updateStats();
+      document.getElementById('submit-button').classList.add('hidden');
+      document.getElementById('next-button').classList.remove('hidden');
+    }
+
+    function nextQuestion() {
+      if (currentQuestion >= totalQuestions) {
+        endGame();
+      } else {
+        currentQuestion++;
+        updateStats();
+        loadQuestion();
+      }
+    }
+
+    function endGame() {
+      if (timerInterval) clearInterval(timerInterval);
+      
+      const finalTime = Math.floor((Date.now() - startTime) / 1000);
+      document.getElementById('final-score').textContent = score;
+      document.getElementById('final-time').textContent = `${finalTime} วินาที`;
+      
+      const resultEmoji = document.getElementById('result-emoji');
+      const resultTitle = document.getElementById('result-title');
+      
+      if (score >= 80) {
+        resultEmoji.textContent = '🏆';
+        resultTitle.textContent = 'ยอดเยี่ยม!';
+      } else if (score >= 50) {
+        resultEmoji.textContent = '🎉';
+        resultTitle.textContent = 'เก่งมาก!';
+      } else {
+        resultEmoji.textContent = '💪';
+        resultTitle.textContent = 'พยายามต่อไป!';
+      }
+      
+      document.getElementById('game-screen').classList.add('hidden');
+      document.getElementById('result-screen').classList.remove('hidden');
+    }
+
+    // Event Listeners
+    document.getElementById('start-button').addEventListener('click', startGame);
+    document.getElementById('submit-button').addEventListener('click', checkAnswer);
+    document.getElementById('next-button').addEventListener('click', nextQuestion);
+    document.getElementById('restart-button').addEventListener('click', startGame);
+    
+    document.getElementById('answer-input').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        if (!document.getElementById('submit-button').classList.contains('hidden')) {
+          checkAnswer();
+        } else {
+          nextQuestion();
+        }
+      }
+    });
+
+    // Element SDK Implementation
+    async function onConfigChange(config) {
+      const customFont = config.font_family || defaultConfig.font_family;
+      const baseFontStack = 'sans-serif';
+      const baseSize = config.font_size || defaultConfig.font_size;
+
+      // Apply background colors
+      document.body.style.background = `linear-gradient(135deg, ${config.background_color || defaultConfig.background_color} 0%, ${lightenColor(config.background_color || defaultConfig.background_color, 20)} 100%)`;
+      
+      // Apply card backgrounds
+      const cards = document.querySelectorAll('#welcome-screen, #game-screen, #result-screen');
+      cards.forEach(card => {
+        card.style.backgroundColor = config.card_background || defaultConfig.card_background;
+      });
+
+      // Apply text colors
+      document.getElementById('game-title').style.color = config.text_color || defaultConfig.text_color;
+      document.getElementById('welcome-description').style.color = config.text_color || defaultConfig.text_color;
+      document.getElementById('score').style.color = config.text_color || defaultConfig.text_color;
+      document.getElementById('question-number').style.color = config.text_color || defaultConfig.text_color;
+      document.getElementById('timer').style.color = config.text_color || defaultConfig.text_color;
+      document.getElementById('question').style.color = config.text_color || defaultConfig.text_color;
+      document.getElementById('result-title').style.color = config.text_color || defaultConfig.text_color;
+      document.getElementById('final-score').style.color = config.text_color || defaultConfig.text_color;
+      document.getElementById('final-time').style.color = config.text_color || defaultConfig.text_color;
+
+      // Apply primary color to buttons
+      const buttons = document.querySelectorAll('#start-button, #submit-button, #next-button, #restart-button');
+      buttons.forEach(button => {
+        button.style.backgroundColor = config.primary_color || defaultConfig.primary_color;
+        button.style.color = '#ffffff';
+      });
+
+      // Apply accent color to question background
+      document.getElementById('question').style.backgroundColor = lightenColor(config.accent_color || defaultConfig.accent_color, 80);
+
+      // Apply border color
+      document.querySelector('.border-b-2').style.borderColor = lightenColor(config.primary_color || defaultConfig.primary_color, 60);
+      document.getElementById('answer-input').style.borderColor = lightenColor(config.primary_color || defaultConfig.primary_color, 40);
+
+      // Result screen background
+      const resultBg = document.querySelector('#result-screen > div:nth-child(3)');
+      if (resultBg) {
+        resultBg.style.backgroundColor = lightenColor(config.accent_color || defaultConfig.accent_color, 85);
+      }
+
+      // Apply fonts
+      document.getElementById('game-title').style.fontFamily = `${customFont}, ${baseFontStack}`;
+      document.getElementById('welcome-description').style.fontFamily = `${customFont}, ${baseFontStack}`;
+      document.getElementById('question').style.fontFamily = `${customFont}, ${baseFontStack}`;
+      document.getElementById('result-title').style.fontFamily = `${customFont}, ${baseFontStack}`;
+
+      // Apply font sizes
+      document.getElementById('game-title').style.fontSize = `${baseSize * 2.5}px`;
+      document.getElementById('welcome-description').style.fontSize = `${baseSize * 1.125}px`;
+      document.getElementById('question').style.fontSize = `${baseSize * 3.125}px`;
+      document.getElementById('result-title').style.fontSize = `${baseSize * 2}px`;
+      document.getElementById('final-score').style.fontSize = `${baseSize * 3.125}px`;
+      document.getElementById('final-time').style.fontSize = `${baseSize * 1.5}px`;
+
+      // Apply editable text
+      document.getElementById('game-title').textContent = config.game_title || defaultConfig.game_title;
+      document.getElementById('start-button').textContent = config.start_button_text || defaultConfig.start_button_text;
+      document.getElementById('submit-button').textContent = config.submit_button_text || defaultConfig.submit_button_text;
+      document.getElementById('next-button').textContent = config.next_button_text || defaultConfig.next_button_text;
+    }
+
+    function lightenColor(hex, percent) {
+      const num = parseInt(hex.replace('#', ''), 16);
+      const r = Math.min(255, ((num >> 16) + Math.round(255 * percent / 100)));
+      const g = Math.min(255, (((num >> 8) & 0x00FF) + Math.round(255 * percent / 100)));
+      const b = Math.min(255, ((num & 0x0000FF) + Math.round(255 * percent / 100)));
+      return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`;
+    }
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            {
+              get: () => config.background_color || defaultConfig.background_color,
+              set: (value) => {
+                config.background_color = value;
+                window.elementSdk.setConfig({ background_color: value });
+              }
+            },
+            {
+              get: () => config.card_background || defaultConfig.card_background,
+              set: (value) => {
+                config.card_background = value;
+                window.elementSdk.setConfig({ card_background: value });
+              }
+            },
+            {
+              get: () => config.text_color || defaultConfig.text_color,
+              set: (value) => {
+                config.text_color = value;
+                window.elementSdk.setConfig({ text_color: value });
+              }
+            },
+            {
+              get: () => config.primary_color || defaultConfig.primary_color,
+              set: (value) => {
+                config.primary_color = value;
+                window.elementSdk.setConfig({ primary_color: value });
+              }
+            },
+            {
+              get: () => config.accent_color || defaultConfig.accent_color,
+              set: (value) => {
+                config.accent_color = value;
+                window.elementSdk.setConfig({ accent_color: value });
+              }
+            }
+          ],
+          borderables: [],
+          fontEditable: {
+            get: () => config.font_family || defaultConfig.font_family,
+            set: (value) => {
+              config.font_family = value;
+              window.elementSdk.setConfig({ font_family: value });
+            }
+          },
+          fontSizeable: {
+            get: () => config.font_size || defaultConfig.font_size,
+            set: (value) => {
+              config.font_size = value;
+              window.elementSdk.setConfig({ font_size: value });
+            }
+          }
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ['game_title', config.game_title || defaultConfig.game_title],
+          ['start_button_text', config.start_button_text || defaultConfig.start_button_text],
+          ['submit_button_text', config.submit_button_text || defaultConfig.submit_button_text],
+          ['next_button_text', config.next_button_text || defaultConfig.next_button_text]
+        ])
+      });
+    }
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9ba2750e01cb894c',t:'MTc2Nzc3ODQ0NC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
